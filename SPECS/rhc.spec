@@ -2,7 +2,7 @@
 
 Name:    rhc
 Version: 0.1.4
-Release: 1%{?dist}
+Release: 2%{?dist}
 Epoch:   1
 Summary: Message dispatch agent for cloud-connected systems
 License: GPLv3
@@ -69,6 +69,9 @@ make PREFIX=%{_prefix} \
 
 
 %changelog
+* Wed Apr 28 2021 Link Dupont <link@redhat.com> - 0.1.4-2
+- Rebuild for fixed binutils on aarch64 (Resolves: RHBZ#1954449)
+
 * Fri Apr  9 2021 Link Dupont <link@redhat.com> - 0.1.4-1
 - New upstream release
 
