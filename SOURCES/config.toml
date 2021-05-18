@@ -1,4 +1,4 @@
-# yggdrasil global configuration settings
+# rhc global configuration settings
 
 broker = ["wss://connect.cloud.redhat.com:443"]
 cert-file = "/etc/pki/consumer/cert.pem"

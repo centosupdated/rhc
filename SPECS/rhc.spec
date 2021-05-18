@@ -1,8 +1,8 @@
 %define debug_package %{nil}
 
 Name:    rhc
-Version: 0.1.2
-Release: 2%{?dist}
+Version: 0.1.4
+Release: 1%{?dist}
 Epoch:   1
 Summary: Message dispatch agent for cloud-connected systems
 License: GPLv3
@@ -35,7 +35,9 @@ make PREFIX=%{_prefix} \
      LONGNAME=%{name} \
      PKGNAME=%{name} \
      'BRANDNAME=Red Hat connector' \
-     TOPICPREFIX=redhat/insights
+     TOPICPREFIX=redhat/insights \
+     VERSION=%{version} \
+     DATAHOST=cert.cloud.redhat.com
 
 
 %install
@@ -48,6 +50,8 @@ make PREFIX=%{_prefix} \
      PKGNAME=%{name} \
      'BRANDNAME=Red Hat connector' \
      TOPICPREFIX=redhat/insights \
+     VERSION=%{version} \
+     DATAHOST=cert.cloud.redhat.com \
      install
 %{__install} -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/%{name}/
 
@@ -65,6 +69,9 @@ make PREFIX=%{_prefix} \
 
 
 %changelog
+* Fri Apr  9 2021 Link Dupont <link@redhat.com> - 0.1.4-1
+- New upstream release
+
 * Fri Feb 19 2021 Link Dupont <link@redhat.com> - 0.1.2-2
 - Update default broker URI
 - Set Epoch to 1
