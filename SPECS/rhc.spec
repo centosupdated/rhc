@@ -1,7 +1,7 @@
 %define debug_package %{nil}
 
 Name:    rhc
-Version: 0.1.4
+Version: 0.2.0
 Release: 2%{?dist}
 Epoch:   1
 Summary: Message dispatch agent for cloud-connected systems
@@ -10,6 +10,10 @@ URL:     https://github.com/redhatinsights/yggdrasil
 
 Source0: %{name}-%{version}.tar.gz
 Source1: config.toml
+
+# Fixed upstream
+Patch0:  0001-fix-Improve-output-during-disconnect.patch
+Patch1:  0002-feat-Include-Description-in-help-output.patch
 
 ExclusiveArch: %{go_arches}
 
@@ -24,7 +28,7 @@ BuildRequires: systemd-devel
 a receiving queue for instructions to be sent to the system via a broker.
 
 %prep
-%autosetup
+%autosetup -p1
 
 
 %build
@@ -37,7 +41,8 @@ make PREFIX=%{_prefix} \
      'BRANDNAME=Red Hat connector' \
      TOPICPREFIX=redhat/insights \
      VERSION=%{version} \
-     DATAHOST=cert.cloud.redhat.com
+     DATAHOST=cert.cloud.redhat.com \
+     'PROVIDER=Red Hat'
 
 
 %install
@@ -52,6 +57,7 @@ make PREFIX=%{_prefix} \
      TOPICPREFIX=redhat/insights \
      VERSION=%{version} \
      DATAHOST=cert.cloud.redhat.com \
+     'PROVIDER=Red Hat' \
      install
 %{__install} -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/%{name}/
 
@@ -60,7 +66,7 @@ make PREFIX=%{_prefix} \
 %doc README.md
 %{_bindir}/%{name}
 %{_sbindir}/%{name}d
-%{_sysconfdir}/%{name}/config.toml
+%config(noreplace) %{_sysconfdir}/%{name}/config.toml
 %{_unitdir}/%{name}d.service
 %{_datadir}/bash-completion/completions/*
 %{_mandir}/man1/*
@@ -69,6 +75,13 @@ make PREFIX=%{_prefix} \
 
 
 %changelog
+* Thu Jul  1 2021 Link Dupont <link@redhat.com> - 0.2.0-2
+- Add two patches that fix some UX issues
+
+* Mon Jun 28 2021 Link Dupont <link@redhat.com> - 0.2.0-1
+- New upstream release
+- Mark config file as a noreplace config file
+
 * Wed Apr 28 2021 Link Dupont <link@redhat.com> - 0.1.4-2
 - Rebuild for fixed binutils on aarch64 (Resolves: RHBZ#1954449)
 
