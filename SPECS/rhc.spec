@@ -2,7 +2,7 @@
 
 Name:    rhc
 Version: 0.2.0
-Release: 2%{?dist}
+Release: 3%{?dist}
 Epoch:   1
 Summary: Message dispatch agent for cloud-connected systems
 License: GPLv3
@@ -14,6 +14,7 @@ Source1: config.toml
 # Fixed upstream
 Patch0:  0001-fix-Improve-output-during-disconnect.patch
 Patch1:  0002-feat-Include-Description-in-help-output.patch
+Patch2:  0003-fix-report-active-dispatchers-when-connecting-to-bro.patch
 
 ExclusiveArch: %{go_arches}
 
@@ -75,6 +76,9 @@ make PREFIX=%{_prefix} \
 
 
 %changelog
+* Fri Sep 24 2021 Link Dupont <link@redhat.com> - 0.2.0-3
+- Fix an issue reporting workers on reconnect (Resolves: RHBZ#2007667)
+
 * Thu Jul  1 2021 Link Dupont <link@redhat.com> - 0.2.0-2
 - Add two patches that fix some UX issues
 
