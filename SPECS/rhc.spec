@@ -1,17 +1,33 @@
 %define debug_package %{nil}
 
+%global buildflags -buildmode pie -compiler gc -a -v -x
+%global goldflags %{expand:-linkmode=external -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'}
+
+%global yggdrasil_ver   0.2.1
+%global ygg_pkg_mgr_ver 0.1.0
+
 Name:    rhc
-Version: 0.2.0
-Release: 2%{?dist}
+Version: 0.2.1
+Release: 3%{?dist}
 Epoch:   1
 Summary: Message dispatch agent for cloud-connected systems
 License: GPLv3
-URL:     https://github.com/redhatinsights/yggdrasil
+URL:     https://github.com/redhatinsights/rhc
 
-Source0: %{name}-%{version}.tar.gz
+Source0: https://github.com/RedHatInsights/rhc/releases/download/%{version}/%{name}-%{version}.tar.gz
 Source1: config.toml
+Source2: https://github.com/RedHatInsights/yggdrasil/releases/download/%{yggdrasil_ver}/yggdrasil-%{yggdrasil_ver}.tar.gz
+Source3: https://github.com/RedHatInsights/yggdrasil-worker-package-manager/releases/download/%{ygg_pkg_mgr_ver}/yggdrasil-worker-package-manager-%{ygg_pkg_mgr_ver}.tar.gz
+Source4: rhc-package-manager.toml
+
+# Fixed upstream https://github.com/RedHatInsights/yggdrasil-worker-package-manager/commit/22105b0016abfc7c743c1eadb0372e4ef93cc65e
+Patch0:  0001-feat-default-config-file-location.patch
+# Fixed upstream https://github.com/RedHatInsights/rhc/commit/0e3ce2489f92cc037936866a1d6d7901fb14d440
+Patch1:  0003-fix-collect-error-messages-during-disconnect.patch
 
 ExclusiveArch: %{go_arches}
+
+Requires:      insights-client
 
 BuildRequires: git
 BuildRequires: golang
@@ -23,56 +39,116 @@ BuildRequires: systemd-devel
 %{name} is pair of utilities that register systems with RHSM and establishes
 a receiving queue for instructions to be sent to the system via a broker.
 
-%prep
-%autosetup
 
+%package devel
+Summary: Development files for %{name}
+Requires: %{name} = %{epoch}:%{version}-%{release}
+
+
+%description devel
+%{name} is pair of utilities that register systems with RHSM and establishes
+a receiving queue for instructions to be sent to the system via a broker.
+
+This package includes files necessary for building rhc workers.
+
+
+%global makeflags %{expand:PREFIX=%{_prefix} \\
+     SYSCONFDIR=%{_sysconfdir} \\
+     LOCALSTATEDIR=%{_localstatedir} \\
+     SHORTNAME=%{name} \\
+     LONGNAME=%{name} \\
+     PKGNAME=%{name} \\
+     'BRANDNAME=Red Hat connector' \\
+     TOPICPREFIX=redhat/insights \\
+     VERSION=%{version} \\
+     DATAHOST=cert.cloud.redhat.com \\
+     'PROVIDER=Red Hat'}
+
+
+%prep
+%setup -T -D -c -n %{name} -a 0
+%setup -T -D -c -n %{name} -a 2
+%setup -T -D -c -n %{name} -a 3
+sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}/Makefile
+sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/%{name}-%{version}/Makefile
+cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
+%patch0 -p0
+cd %{_builddir}/%{name}/%{name}-%{version}
+%patch1 -p1
 
 %build
-export BUILDFLAGS='-buildmode pie'
-make PREFIX=%{_prefix} \
-     SYSCONFDIR=%{_sysconfdir} \
-     LOCALSTATEDIR=%{_localstatedir} \
-     SHORTNAME=%{name} \
-     LONGNAME=%{name} \
-     PKGNAME=%{name} \
-     'BRANDNAME=Red Hat connector' \
-     TOPICPREFIX=redhat/insights \
-     VERSION=%{version} \
-     DATAHOST=cert.cloud.redhat.com \
-     'PROVIDER=Red Hat'
+%set_build_flags
+export BUILDFLAGS="%{buildflags}"
+export LDFLAGS="%{goldflags}"
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+make %{makeflags}
+
+cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
+go build -o rhc-package-manager-worker -mod=vendor .
+
+cd %{_builddir}/%{name}/%{name}-%{version}
+make %{makeflags}
 
 
 %install
-export BUILDFLAGS='-buildmode pie'
-make PREFIX=%{_prefix} \
-     SYSCONFDIR=%{_sysconfdir} \
-     LOCALSTATEDIR=%{_localstatedir} \
+%set_build_flags
+export BUILDFLAGS="%{buildflags}"
+export LDFLAGS="%{goldflags}"
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+make %{makeflags} \
      DESTDIR=%{buildroot} \
-     SHORTNAME=%{name} \
-     LONGNAME=%{name} \
-     PKGNAME=%{name} \
-     'BRANDNAME=Red Hat connector' \
-     TOPICPREFIX=redhat/insights \
-     VERSION=%{version} \
-     DATAHOST=cert.cloud.redhat.com \
-     'PROVIDER=Red Hat' \
      install
+
 %{__install} -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/%{name}/
+
+cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
+%{__install} -D -m 755 rhc-package-manager-worker %{buildroot}%{_libexecdir}/%{name}/
+%{__install} -D -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/%{name}/workers/rhc-package-manager-worker.toml
+
+cd %{_builddir}/%{name}/%{name}-%{version}
+make %{makeflags} \
+     DESTDIR=%{buildroot} \
+     install
 
 
 %files
-%doc README.md doc/tags.toml
+%doc %{name}-%{version}/README.md yggdrasil-%{yggdrasil_ver}/doc/tags.toml
 %{_bindir}/%{name}
 %{_sbindir}/%{name}d
 %config(noreplace) %{_sysconfdir}/%{name}/config.toml
+%config(noreplace) %{_sysconfdir}/%{name}/workers/rhc-package-manager-worker.toml
 %{_unitdir}/%{name}d.service
 %{_datadir}/bash-completion/completions/*
 %{_mandir}/man1/*
-%{_prefix}/share/pkgconfig/%{name}.pc
 %{_libexecdir}/%{name}
 
 
+%files devel
+%{_prefix}/share/pkgconfig/%{name}.pc
+
+
 %changelog
+* Tue Feb 15 2022 Link Dupont <link@redhat.com> - 0.2.1-3
+- Include patch to collect and report errors during disconnect
+
+* Fri Feb 11 2022 Link Dupont <link@redhat.com> - 0.2.1-2
+- Include patch to default worker config location
+
+* Fri Feb 11 2022 Link Dupont <link@redhat.com> - 0.2.1-1
+- New upstream version
+
+* Wed Dec 01 2021 Link Dupont <link@redhat.com> - 0.2.0-6
+- Require full NEVR in devel subpackage
+
+* Wed Dec 01 2021 Link Dupont <link@redhat.com> - 0.2.0-5
+- Enable building with PIE and other build flags
+
+* Fri Sep 24 2021 Link Dupont <link@redhat.com> - 0.2.0-4
+- Fix an issue reporting workers on reconnect (Resolves: RHBZ#2007767)
+
+* Wed Sep  1 2021 Link Dupont <link@redhat.com> - 0.2.0-3
+- Split out development files into subpackage
+
 * Tue Aug 10 2021 Mohan Boddu <mboddu@redhat.com> - 1:0.2.0-2
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
