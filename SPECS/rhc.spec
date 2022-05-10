@@ -1,73 +1,111 @@
 %define debug_package %{nil}
 
+%global buildflags -buildmode pie -compiler gc -a -v -x
+%global goldflags %{expand:-linkmode=external -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'}
+
+%global yggdrasil_ver   0.2.1
+%global ygg_pkg_mgr_ver 0.1.0
+
 Name:    rhc
-Version: 0.2.0
-Release: 3%{?dist}
+Version: 0.2.1
+Release: 7%{?dist}
 Epoch:   1
-Summary: Message dispatch agent for cloud-connected systems
+Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
-URL:     https://github.com/redhatinsights/yggdrasil
+URL:     https://github.com/redhatinsights/rhc
 
-Source0: %{name}-%{version}.tar.gz
+Source0: https://github.com/RedHatInsights/rhc/releases/download/%{version}/%{name}-%{version}.tar.gz
 Source1: config.toml
+Source2: https://github.com/RedHatInsights/yggdrasil/releases/download/%{yggdrasil_ver}/yggdrasil-%{yggdrasil_ver}.tar.gz
+Source3: https://github.com/RedHatInsights/yggdrasil-worker-package-manager/releases/download/%{ygg_pkg_mgr_ver}/yggdrasil-worker-package-manager-%{ygg_pkg_mgr_ver}.tar.gz
+Source4: rhc-package-manager.toml
 
-# Fixed upstream
-Patch0:  0001-fix-Improve-output-during-disconnect.patch
-Patch1:  0002-feat-Include-Description-in-help-output.patch
-Patch2:  0003-fix-report-active-dispatchers-when-connecting-to-bro.patch
+# Fixed upstream https://github.com/RedHatInsights/yggdrasil-worker-package-manager/commit/22105b0016abfc7c743c1eadb0372e4ef93cc65e
+Patch0:  0001-feat-default-config-file-location.patch
+# Fixed upstream https://github.com/RedHatInsights/rhc/commit/0e3ce2489f92cc037936866a1d6d7901fb14d440
+Patch1:  0003-fix-collect-error-messages-during-disconnect.patch
 
 ExclusiveArch: %{go_arches}
+
+Requires:      insights-client
 
 BuildRequires: git
 BuildRequires: golang
 BuildRequires: dbus-devel
 BuildRequires: systemd-devel
 
+%define _description %{expand:%{name} is a client tool and daemon that connects the system to Red Hat hosted
+services enabling system and subscription management.}
 
 %description
-%{name} is pair of utilities that register systems with RHSM and establishes
-a receiving queue for instructions to be sent to the system via a broker.
+%{_description}
+
+%global makeflags %{expand:PREFIX=%{_prefix} \\
+     SYSCONFDIR=%{_sysconfdir} \\
+     LOCALSTATEDIR=%{_localstatedir} \\
+     SHORTNAME=%{name} \\
+     LONGNAME=%{name} \\
+     PKGNAME=%{name} \\
+     'BRANDNAME=Red Hat connector' \\
+     TOPICPREFIX=redhat/insights \\
+     VERSION=%{version} \\
+     DATAHOST=cert.cloud.redhat.com \\
+     'PROVIDER=Red Hat'}
+
 
 %prep
-%autosetup -p1
+%setup -T -D -c -n %{name} -a 0
+%setup -T -D -c -n %{name} -a 2
+%setup -T -D -c -n %{name} -a 3
+sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}/Makefile
+sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/%{name}-%{version}/Makefile
+cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
+%patch0 -p0
+cd %{_builddir}/%{name}/%{name}-%{version}
+%patch1 -p1
 
 
 %build
-make PREFIX=%{_prefix} \
-     SYSCONFDIR=%{_sysconfdir} \
-     LOCALSTATEDIR=%{_localstatedir} \
-     SHORTNAME=%{name} \
-     LONGNAME=%{name} \
-     PKGNAME=%{name} \
-     'BRANDNAME=Red Hat connector' \
-     TOPICPREFIX=redhat/insights \
-     VERSION=%{version} \
-     DATAHOST=cert.cloud.redhat.com \
-     'PROVIDER=Red Hat'
+%set_build_flags
+export BUILDFLAGS="%{buildflags}"
+export LDFLAGS="%{goldflags}"
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+make %{makeflags}
+
+cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
+go build %{buildflags} -ldflags="%{goldflags}" -o rhc-package-manager-worker -mod=vendor .
+
+cd %{_builddir}/%{name}/%{name}-%{version}
+make %{makeflags}
 
 
 %install
-make PREFIX=%{_prefix} \
-     SYSCONFDIR=%{_sysconfdir} \
-     LOCALSTATEDIR=%{_localstatedir} \
+%set_build_flags
+export BUILDFLAGS="%{buildflags}"
+export LDFLAGS="%{goldflags}"
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+make %{makeflags} \
      DESTDIR=%{buildroot} \
-     SHORTNAME=%{name} \
-     LONGNAME=%{name} \
-     PKGNAME=%{name} \
-     'BRANDNAME=Red Hat connector' \
-     TOPICPREFIX=redhat/insights \
-     VERSION=%{version} \
-     DATAHOST=cert.cloud.redhat.com \
-     'PROVIDER=Red Hat' \
      install
+
 %{__install} -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/%{name}/
+
+cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
+%{__install} -D -m 755 rhc-package-manager-worker %{buildroot}%{_libexecdir}/%{name}/
+%{__install} -D -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/%{name}/workers/rhc-package-manager.toml
+
+cd %{_builddir}/%{name}/%{name}-%{version}
+make %{makeflags} \
+     DESTDIR=%{buildroot} \
+     install
 
 
 %files
-%doc README.md
+%doc %{name}-%{version}/README.md yggdrasil-%{yggdrasil_ver}/doc/tags.toml
 %{_bindir}/%{name}
 %{_sbindir}/%{name}d
 %config(noreplace) %{_sysconfdir}/%{name}/config.toml
+%config(noreplace) %{_sysconfdir}/%{name}/workers/rhc-package-manager.toml
 %{_unitdir}/%{name}d.service
 %{_datadir}/bash-completion/completions/*
 %{_mandir}/man1/*
@@ -76,8 +114,29 @@ make PREFIX=%{_prefix} \
 
 
 %changelog
-* Fri Sep 24 2021 Link Dupont <link@redhat.com> - 0.2.0-3
-- Fix an issue reporting workers on reconnect (Resolves: RHBZ#2007667)
+* Mon Mar 21 2022 Link Dupont <link@redhat.com> - 0.2.1-7
+- Use correct macro syntax for ldflags (RHBZ#2059690)
+
+* Tue Mar 1 2022 Link Dupont <link@redhat.com> - 0.2.1-6
+- Ensure worker is built with hardening compiler flags (RHBZ#2059690)
+
+* Tue Feb 22 2022 Link Dupont <link@redhat.com> - 0.2.1-4
+- Update summary and description (RHBZ#2057153)
+
+* Tue Feb 15 2022 Link Dupont <link@redhat.com> - 0.2.1-3
+- Include patch to collect and report errors during disconnect
+
+* Fri Feb 11 2022 Link Dupont <link@redhat.com> - 0.2.1-2
+- Include patch to default worker config location
+
+* Fri Feb 11 2022 Link Dupont <link@redhat.com> - 0.2.1-1
+- New upstream version
+
+* Tue Nov 16 2021 Link Dupont <link@redhat.com> - 0.2.0-5
+- Enable building with PIE and other build flags (Resolves: RHBZ#2023489)
+
+* Fri Sep 24 2021 Link Dupont <link@redhat.com> - 0.2.0-4
+- Fix an issue reporting workers on reconnect (Resolves: RHBZ#2009641)
 
 * Thu Jul  1 2021 Link Dupont <link@redhat.com> - 0.2.0-2
 - Add two patches that fix some UX issues
