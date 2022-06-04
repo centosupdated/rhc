@@ -8,7 +8,7 @@
 
 Name:    rhc
 Version: 0.2.1
-Release: 8%{?dist}
+Release: 9%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -114,6 +114,9 @@ make %{makeflags} \
 
 
 %changelog
+* Fri Jun 03 2022 Link Dupont <link@redhat.com> - 0.2.1-9
+- Correct default config file name (RHBZ#2083363)
+
 * Tue May 10 2022 Link Dupont <link@redhat.com> - 0.2.1-8
 - Correct default config file path (RHBZ#2083363)
 
