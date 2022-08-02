@@ -8,7 +8,7 @@
 
 Name:    rhc
 Version: 0.2.1
-Release: 7%{?dist}
+Release: 9%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -114,6 +114,12 @@ make %{makeflags} \
 
 
 %changelog
+* Fri Jun  3 2022 Link Dupont <link@redhat.com> - 0.2.1-9
+- Correct default config file name (RHBZ#2084596)
+
+* Thu May 12 2022 Link Dupont <link@redhat.com> - 0.2.1-8
+- Correct default config file path (RHBZ#2084596)
+
 * Mon Mar 21 2022 Link Dupont <link@redhat.com> - 0.2.1-7
 - Use correct macro syntax for ldflags (RHBZ#2059690)
 
