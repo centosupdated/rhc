@@ -8,7 +8,7 @@
 
 Name:    rhc
 Version: 0.2.1
-Release: 5%{?dist}
+Release: 8%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -106,7 +106,7 @@ make %{makeflags} \
 
 cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
 %{__install} -D -m 755 rhc-package-manager-worker %{buildroot}%{_libexecdir}/%{name}/
-%{__install} -D -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/%{name}/workers/rhc-package-manager-worker.toml
+%{__install} -D -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/%{name}/workers/rhc-package-manager.toml
 
 cd %{_builddir}/%{name}/%{name}-%{version}
 make %{makeflags} \
@@ -119,7 +119,7 @@ make %{makeflags} \
 %{_bindir}/%{name}
 %{_sbindir}/%{name}d
 %config(noreplace) %{_sysconfdir}/%{name}/config.toml
-%config(noreplace) %{_sysconfdir}/%{name}/workers/rhc-package-manager-worker.toml
+%config(noreplace) %{_sysconfdir}/%{name}/workers/rhc-package-manager.toml
 %{_unitdir}/%{name}d.service
 %{_datadir}/bash-completion/completions/*
 %{_mandir}/man1/*
@@ -131,6 +131,15 @@ make %{makeflags} \
 
 
 %changelog
+* Fri Jun  3 2022 Link Dupont <link@redhat.com> - 0.2.1-8
+- Use correct file name when installing (RHBZ#2083361)
+
+* Fri Jun  3 2022 Link Dupont <link@redhat.com> - 0.2.1-7
+- Correct default config file name (RHBZ#2083361)
+
+* Mon May 09 2022 Link Dupont <link@redhat.com> - 0.2.1-6
+- Correct default config file path (RHBZ#2083361)
+
 * Tue Mar 1 2022 Link Dupont <link@redhat.com> - 0.2.1-5
 - Ensure worker is built with hardening compiler flags (RHBZ#2059471)
 
