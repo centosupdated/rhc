@@ -114,17 +114,14 @@ make %{makeflags} \
 
 
 %changelog
-* Fri Jun  3 2022 Link Dupont <link@redhat.com> - 0.2.1-9
-- Correct default config file name (RHBZ#2084596)
+* Fri Jun 03 2022 Link Dupont <link@redhat.com> - 0.2.1-9
+- Correct default config file name (RHBZ#2083363)
 
-* Thu May 12 2022 Link Dupont <link@redhat.com> - 0.2.1-8
-- Correct default config file path (RHBZ#2084596)
+* Tue May 10 2022 Link Dupont <link@redhat.com> - 0.2.1-8
+- Correct default config file path (RHBZ#2083363)
 
-* Mon Mar 21 2022 Link Dupont <link@redhat.com> - 0.2.1-7
-- Use correct macro syntax for ldflags (RHBZ#2059690)
-
-* Tue Mar 1 2022 Link Dupont <link@redhat.com> - 0.2.1-6
-- Ensure worker is built with hardening compiler flags (RHBZ#2059690)
+* Tue Mar 1 2022 Link Dupont <link@redhat.com> - 0.2.1-5
+- Ensure worker is built with hardening compiler flags (RHBZ#2059693)
 
 * Tue Feb 22 2022 Link Dupont <link@redhat.com> - 0.2.1-4
 - Update summary and description (RHBZ#2057153)
