@@ -8,7 +8,7 @@
 
 Name:    rhc
 Version: 0.2.1
-Release: 10%{?dist}
+Release: 11%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -24,6 +24,8 @@ Source4: rhc-package-manager.toml
 Patch0:  0001-feat-default-config-file-location.patch
 # Fixed upstream https://github.com/RedHatInsights/rhc/commit/0e3ce2489f92cc037936866a1d6d7901fb14d440
 Patch1:  0003-fix-collect-error-messages-during-disconnect.patch
+# Fixed upstream https://github.com/RedHatInsights/yggdrasil/pull/100/commits/d75dc60df73a88b0a14c799f3b6f1e8f66cee3d4
+Patch2:  0001-fix-read-worker-output-using-io.Read.patch
 
 ExclusiveArch: %{go_arches}
 
@@ -79,6 +81,8 @@ cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
 %patch0 -p0
 cd %{_builddir}/%{name}/%{name}-%{version}
 %patch1 -p1
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+%patch2 -p1
 
 
 %build
@@ -143,6 +147,9 @@ fi
 
 
 %changelog
+* Tue Nov 22 2022 Link Dupont <link@redhat.com> - 0.2.1-11
+- Fix an issue scanning worker's stdout (RHBZ#2151964)
+
 * Thu Nov 10 2022 Link Dupont <link@redhat.com> - 0.2.1-10
 - Set SELinux policy to permissive for rhcd_t module (RHBZ#2141445)
 
