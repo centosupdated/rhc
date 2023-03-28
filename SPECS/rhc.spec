@@ -1,5 +1,3 @@
-%define debug_package %{nil}
-
 %global buildflags -buildmode pie -compiler gc -a -v -x
 %global goldflags %{expand:-linkmode=external -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'}
 
@@ -7,8 +5,8 @@
 %global ygg_pkg_mgr_ver 0.1.0
 
 Name:    rhc
-Version: 0.2.1
-Release: 9%{?dist}
+Version: 0.2.2
+Release: 1%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -22,8 +20,8 @@ Source4: rhc-package-manager.toml
 
 # Fixed upstream https://github.com/RedHatInsights/yggdrasil-worker-package-manager/commit/22105b0016abfc7c743c1eadb0372e4ef93cc65e
 Patch0:  0001-feat-default-config-file-location.patch
-# Fixed upstream https://github.com/RedHatInsights/rhc/commit/0e3ce2489f92cc037936866a1d6d7901fb14d440
-Patch1:  0003-fix-collect-error-messages-during-disconnect.patch
+# Fixed upstream https://github.com/RedHatInsights/yggdrasil/pull/100/commits/d75dc60df73a88b0a14c799f3b6f1e8f66cee3d4
+Patch2:  0001-fix-read-worker-output-using-io.Read.patch
 
 ExclusiveArch: %{go_arches}
 
@@ -46,7 +44,7 @@ services enabling system and subscription management.}
      SHORTNAME=%{name} \\
      LONGNAME=%{name} \\
      PKGNAME=%{name} \\
-     'BRANDNAME=Red Hat connector' \\
+     'BRANDNAME=Remote Host Configuration' \\
      TOPICPREFIX=redhat/insights \\
      VERSION=%{version} \\
      DATAHOST=cert.cloud.redhat.com \\
@@ -61,8 +59,8 @@ sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/yggdrasil-%{yggdrasil_
 sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/%{name}-%{version}/Makefile
 cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
 %patch0 -p0
-cd %{_builddir}/%{name}/%{name}-%{version}
-%patch1 -p1
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+%patch2 -p1
 
 
 %build
@@ -114,6 +112,15 @@ make %{makeflags} \
 
 
 %changelog
+* Thu Feb 16 2023 Alba Hita Catala <ahitacat@redhat.com> - 0.2.2-1
+- New upstream version (RHBZ#2169778)
+
+* Mon Jan 30 2023 Link Dupont <link@redhat.com> - 0.2.1-11
+- Fixed and issue enabling content when registering with username and password (RHBZ#2141454)
+
+* Tue Nov 22 2022 Link Dupont <link@redhat.com> - 0.2.1-10
+- Fix an issue scanning worker's stdout (RHBZ#2143761)
+
 * Fri Jun 03 2022 Link Dupont <link@redhat.com> - 0.2.1-9
 - Correct default config file name (RHBZ#2083363)
 
