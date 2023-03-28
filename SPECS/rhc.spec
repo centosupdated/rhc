@@ -1,5 +1,3 @@
-%define debug_package %{nil}
-
 %global buildflags -buildmode pie -compiler gc -a -v -x
 %global goldflags %{expand:-linkmode=external -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'}
 
@@ -7,8 +5,8 @@
 %global ygg_pkg_mgr_ver 0.1.0
 
 Name:    rhc
-Version: 0.2.1
-Release: 9%{?dist}
+Version: 0.2.2
+Release: 1%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -22,12 +20,14 @@ Source4: rhc-package-manager.toml
 
 # Fixed upstream https://github.com/RedHatInsights/yggdrasil-worker-package-manager/commit/22105b0016abfc7c743c1eadb0372e4ef93cc65e
 Patch0:  0001-feat-default-config-file-location.patch
-# Fixed upstream https://github.com/RedHatInsights/rhc/commit/0e3ce2489f92cc037936866a1d6d7901fb14d440
-Patch1:  0003-fix-collect-error-messages-during-disconnect.patch
+# Fixed upstream https://github.com/RedHatInsights/yggdrasil/pull/100/commits/d75dc60df73a88b0a14c799f3b6f1e8f66cee3d4
+Patch2:  0001-fix-read-worker-output-using-io.Read.patch
 
 ExclusiveArch: %{go_arches}
 
 Recommends:    insights-client
+
+Requires(post):      policycoreutils-python-utils
 
 BuildRequires: git
 BuildRequires: golang
@@ -60,7 +60,7 @@ This package includes files necessary for building rhc workers.
      SHORTNAME=%{name} \\
      LONGNAME=%{name} \\
      PKGNAME=%{name} \\
-     'BRANDNAME=Red Hat connector' \\
+     'BRANDNAME=Remote Host Configuration' \\
      TOPICPREFIX=redhat/insights \\
      VERSION=%{version} \\
      DATAHOST=cert.cloud.redhat.com \\
@@ -75,8 +75,8 @@ sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/yggdrasil-%{yggdrasil_
 sed -i -e "s/LDFLAGS :=/LDFLAGS ?=/" %{_builddir}/%{name}/%{name}-%{version}/Makefile
 cd %{_builddir}/%{name}/yggdrasil-worker-package-manager
 %patch0 -p0
-cd %{_builddir}/%{name}/%{name}-%{version}
-%patch1 -p1
+cd %{_builddir}/%{name}/yggdrasil-%{yggdrasil_ver}
+%patch2 -p1
 
 
 %build
@@ -114,6 +114,20 @@ make %{makeflags} \
      install
 
 
+%post
+if [ -x /usr/sbin/selinuxenabled ] && /usr/sbin/selinuxenabled; then
+    /usr/sbin/semanage permissive --add rhcd_t || true
+fi
+
+
+%postun
+if [ $1 -eq 0 ]; then
+    if [ -x /usr/sbin/selinuxenabled ] && /usr/sbin/selinuxenabled; then
+        /usr/sbin/semanage permissive --delete rhcd_t || true
+    fi
+fi
+
+
 %files
 %doc %{name}-%{version}/README.md yggdrasil-%{yggdrasil_ver}/doc/tags.toml
 %{_bindir}/%{name}
@@ -131,6 +145,25 @@ make %{makeflags} \
 
 
 %changelog
+* Tue Feb 14 2023 Alba Hita Catala <ahitacat@redhat.com> - 0.2.2-1
+- New upstream version (RHBZ#2169772)
+- RHC renaming (RHBZ#2167427)
+
+* Wed Feb 01 2023 Link Dupont <link@redhat.com> - 1:0.2.1-14
+- Correct syntax error in post scriptlet
+
+* Fri Jan 27 2023 Link Dupont <link@redhat.com> - 0.2.1-13
+- Build debuginfo packages
+
+* Thu Jan 26 2023 Link Dupont <link@redhat.com> - 0.2.1-12
+- Only run semanage conditionally when SELinux is enabled (RHBZ#2164602)
+
+* Tue Nov 22 2022 Link Dupont <link@redhat.com> - 0.2.1-11
+- Fix an issue scanning worker's stdout (RHBZ#2144926)
+
+* Thu Nov 10 2022 Link Dupont <link@redhat.com> - 0.2.1-10
+- Set SELinux policy to permissive for rhcd_t module (RHBZ#2141445)
+
 * Fri Jun 03 2022 Link Dupont <link@redhat.com> - 0.2.1-9
 - Correct config file installation name (RHBZ#2082689)
 
