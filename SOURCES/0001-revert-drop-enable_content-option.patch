@@ -1,0 +1,30 @@
+From b04e4e5014d0f23e9c0c13e5858bc946b69e4c5a Mon Sep 17 00:00:00 2001
+From: Link Dupont <link@sub-pop.net>
+Date: Tue, 12 Sep 2023 10:46:31 -0400
+Subject: [PATCH] revert: drop "enable_content" option
+
+Revert ab0b7f95e494634a121ccc3bd286c605d07fea27. The "enable_content"
+key is not supported in older versions of subscription-manager.
+
+Refs: ab0b7f95e494634a121ccc3bd286c605d07fea27
+Signed-off-by: Link Dupont <link@sub-pop.net>
+---
+ register.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/register.go b/register.go
+index 348b79c..6c213ba 100644
+--- a/register.go
++++ b/register.go
+@@ -126,7 +126,7 @@ func registerUsernamePassword(username, password, organization, serverURL string
+ 		organization,
+ 		username,
+ 		password,
+-		map[string]string{"enable_content": "true"},
++		map[string]string{},
+ 		map[string]string{},
+ 		"").Err; err != nil {
+ 
+-- 
+2.41.0
+
