@@ -4,12 +4,12 @@
 
 %global go_arches x86_64 s390x ppc64le
 
-%global yggdrasil_ver   0.2.2
+%global yggdrasil_ver   0.2.4
 %global ygg_pkg_mgr_ver 0.1.0
 
 Name:    rhc
 Version: 0.2.4
-Release: 1%{?dist}
+Release: 2%{?dist}
 Epoch:   1
 Summary: rhc connects the system to Red Hat hosted services
 License: GPLv3
@@ -125,6 +125,9 @@ make %{makeflags} \
 
 
 %changelog
+* Tue Mar 26 2024 Link Dupont <link@redhat.com> - 0.2.4-2
+- Update embedded yggdrasil to 0.2.4 (RHEL-32930)
+
 * Wed Aug 30 2023 Link Dupont <link@redhat.com> - 0.2.4-1
 - Update rhc to 0.2.4 (RHBZ#2227142)
 - Update yggdrasion to 0.2.2 (RHBZ#2227142)
